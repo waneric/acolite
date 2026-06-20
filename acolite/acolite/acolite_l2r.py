@@ -634,6 +634,11 @@ def acolite_l2r(gem,
                 aot_sel = np.array(float(setu['dsf_fixed_aot']))
                 aot_sel.shape += (1,1)
 
+            ## when aot_sel is 2D (ancillary resolved), expand aot_lut to match
+            ## so that np.where(aot_lut == li) selects all pixels using this model
+            if (len(np.atleast_1d(aot_sel)) > 1) and (aot_lut.shape != aot_sel.shape):
+                aot_lut = np.zeros(aot_sel.shape, dtype=int) + aot_lut.flatten()[0]
+
             if len(np.atleast_1d(aot_sel)) > 1:
                 print('User specified aot with shape {}x{} and model {}'.format(aot_sel.shape[0], aot_sel.shape[1], aot_sel_lut))
             else:
@@ -644,7 +649,9 @@ def acolite_l2r(gem,
             ## set to fixed for processing
             setu['dsf_aot_estimate'] = 'fixed'
             ## geometry key '' if using resolved, otherwise '_mean' or '_tiled'
-            gk = '' if use_revlut else '_mean'
+            ## use resolved geometry for 2D (ancillary) aot so geometry and the
+            ## atmospheric parameter arrays are consistent during LUT interpolation
+            gk = '' if (use_revlut or len(np.atleast_1d(aot_sel)) > 1) else '_mean'
         ## image derived aot
         else:
             if setu['dsf_spectrum_option'] not in ['darkest', 'percentile', 'intercept']:
@@ -1609,6 +1616,10 @@ def acolite_l2r(gem,
                           gem.data_mem['vza'+gk_vza],
                           gem.data_mem['sza'+gk],
                           gem.data_mem['wind'+gk]]
+                    ## resolved atmosphere (2D aot): subset per-pixel geometry to the
+                    ## current selection so it matches the per-pixel aot estimates
+                    if len(np.atleast_1d(aot_sel)) > 1:
+                        xi = [x[ls] if len(np.atleast_1d(x)) > 1 else x for x in xi]
                     # subset to number of estimates made for this LUT
                     ## QV 2022-07-28 maybe not needed any more?
                     #if len(xi[0]) > 1:
