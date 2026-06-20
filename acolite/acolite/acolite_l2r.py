@@ -634,6 +634,11 @@ def acolite_l2r(gem,
                 aot_sel = np.array(float(setu['dsf_fixed_aot']))
                 aot_sel.shape += (1,1)
 
+            ## When ancillary resolved aot_sel is 2D, expand aot_lut to matching shape
+            ## so that np.where(aot_lut == li) returns all pixel indices
+            if aot_sel.ndim == 2 and aot_lut.shape != aot_sel.shape:
+                aot_lut = np.full(aot_sel.shape, aot_lut[0, 0], dtype=np.int8)
+
             if len(np.atleast_1d(aot_sel)) > 1:
                 print('User specified aot with shape {}x{} and model {}'.format(aot_sel.shape[0], aot_sel.shape[1], aot_sel_lut))
             else:
